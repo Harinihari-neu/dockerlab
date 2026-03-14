@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cancer Classifier | AI Diagnosis</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #00f2ff;
+            --secondary: #bd00ff;
+            --bg-dark: #0f172a;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+        body {
+            font-family: 'Roboto', sans-serif;
+            background: radial-gradient(circle at top left, #1a1a2e, #16213e, #0f172a);
+            color: #e2e8f0;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 0;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            top: -10%; left: -10%;
+            width: 40%; height: 40%;
+            background: radial-gradient(circle, var(--secondary), transparent 70%);
+            opacity: 0.2; filter: blur(80px); z-index: -1;
+        }
+        body::after {
+            content: '';
+            position: fixed;
+            bottom: -10%; right: -10%;
+            width: 40%; height: 40%;
+            background: radial-gradient(circle, var(--primary), transparent 70%);
+            opacity: 0.2; filter: blur(80px); z-index: -1;
+        }
+        .container {
+            width: 90%;
+            max-width: 600px;
+        }
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 2.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+            margin-bottom: 1.5rem;
+        }
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.6rem;
+            text-align: center;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 2px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #64748b;
+            font-size: 0.85rem;
+            margin-bottom: 2rem;
+            letter-spacing: 1px;
+        }
+        .section-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.7rem;
+            color: var(--primary);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin: 1.5rem 0 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--glass-border);
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+        .input-group {
+            margin-bottom: 0.8rem;
+        }
+        label {
+            display: block;
+            margin-bottom: 0.4rem;
+            font-size: 0.75rem;
+            color: #94a3b8;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+        input[type="number"] {
+            width: 100%;
+            background: rgba(0,0,0,0.2);
+            border: 1px solid var(--glass-border);
+            color: #fff;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            box-sizing: border-box;
+        }
+        input[type="number"]:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 15px rgba(0, 242, 255, 0.2);
+        }
+        button.submit-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, var(--secondary), var(--primary));
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 1.5rem;
+            letter-spacing: 2px;
+        }
+        button.submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0, 242, 255, 0.3);
+        }
+        .result-container {
+            display: none;
+            text-align: center;
+        }
+        .result-container.active { display: block; }
+        .prediction-badge {
+            display: inline-block;
+            padding: 8px 20px;
+            border-radius: 50px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            margin-bottom: 1rem;
+            letter-spacing: 1px;
+        }
+        .badge-benign {
+            background: rgba(0, 255, 150, 0.1);
+            border: 1px solid #00ff96;
+            color: #00ff96;
+        }
+        .badge-malignant {
+            background: rgba(255, 50, 50, 0.1);
+            border: 1px solid #ff4444;
+            color: #ff4444;
+        }
+        .predicted-class {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2rem;
+            margin: 0.5rem 0;
+        }
+        .confidence-text {
+            color: #94a3b8;
+            font-size: 0.9rem;
+        }
+        .spinner {
+            display: none;
+            width: 22px; height: 22px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Quick-fill sample button */
+        .sample-btn {
+            background: transparent;
+            border: 1px solid var(--glass-border);
+            color: #94a3b8;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            margin-bottom: 1rem;
+            transition: all 0.2s;
+        }
+        .sample-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+    </style>
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+</head>
+<body>
+<div class="container">
+    <div class="glass-card">
+        <h1>CANCER CLASSIFIER</h1>
+        <p class="subtitle">BREAST CANCER NEURAL DIAGNOSIS SYSTEM</p>
+
+        <button class="sample-btn" id="fillSample">⚡ Fill Sample (Benign)</button>
+
+        <form id="predictionForm">
+            <div class="section-title">Mean Features</div>
+            <div class="grid-2">
+                <div class="input-group"><label>Mean Radius</label><input type="number" name="mean_radius" step="0.001" placeholder="e.g. 13.54" required></div>
+                <div class="input-group"><label>Mean Texture</label><input type="number" name="mean_texture" step="0.001" placeholder="e.g. 14.36" required></div>
+                <div class="input-group"><label>Mean Perimeter</label><input type="number" name="mean_perimeter" step="0.001" placeholder="e.g. 87.46" required></div>
+                <div class="input-group"><label>Mean Area</label><input type="number" name="mean_area" step="0.001" placeholder="e.g. 566.3" required></div>
+                <div class="input-group"><label>Mean Smoothness</label><input type="number" name="mean_smoothness" step="0.0001" placeholder="e.g. 0.0978" required></div>
+                <div class="input-group"><label>Mean Compactness</label><input type="number" name="mean_compactness" step="0.0001" placeholder="e.g. 0.0812" required></div>
+                <div class="input-group"><label>Mean Concavity</label><input type="number" name="mean_concavity" step="0.0001" placeholder="e.g. 0.0666" required></div>
+                <div class="input-group"><label>Mean Concave Points</label><input type="number" name="mean_concave_points" step="0.0001" placeholder="e.g. 0.0476" required></div>
+                <div class="input-group"><label>Mean Symmetry</label><input type="number" name="mean_symmetry" step="0.0001" placeholder="e.g. 0.1769" required></div>
+                <div class="input-group"><label>Mean Fractal Dimension</label><input type="number" name="mean_fractal_dimension" step="0.0001" placeholder="e.g. 0.0627" required></div>
+            </div>
+
+            <div class="section-title">Standard Error Features</div>
+            <div class="grid-2">
+                <div class="input-group"><label>Radius SE</label><input type="number" name="radius_se" step="0.0001" placeholder="e.g. 0.3501" required></div>
+                <div class="input-group"><label>Texture SE</label><input type="number" name="texture_se" step="0.0001" placeholder="e.g. 1.0080" required></div>
+                <div class="input-group"><label>Perimeter SE</label><input type="number" name="perimeter_se" step="0.0001" placeholder="e.g. 2.397" required></div>
+                <div class="input-group"><label>Area SE</label><input type="number" name="area_se" step="0.0001" placeholder="e.g. 26.85" required></div>
+                <div class="input-group"><label>Smoothness SE</label><input type="number" name="smoothness_se" step="0.00001" placeholder="e.g. 0.00532" required></div>
+                <div class="input-group"><label>Compactness SE</label><input type="number" name="compactness_se" step="0.00001" placeholder="e.g. 0.01765" required></div>
+                <div class="input-group"><label>Concavity SE</label><input type="number" name="concavity_se" step="0.00001" placeholder="e.g. 0.01873" required></div>
+                <div class="input-group"><label>Concave Points SE</label><input type="number" name="concave_points_se" step="0.00001" placeholder="e.g. 0.00932" required></div>
+                <div class="input-group"><label>Symmetry SE</label><input type="number" name="symmetry_se" step="0.00001" placeholder="e.g. 0.01804" required></div>
+                <div class="input-group"><label>Fractal Dimension SE</label><input type="number" name="fractal_dimension_se" step="0.00001" placeholder="e.g. 0.00349" required></div>
+            </div>
+
+            <div class="section-title">Worst Features</div>
+            <div class="grid-2">
+                <div class="input-group"><label>Worst Radius</label><input type="number" name="worst_radius" step="0.001" placeholder="e.g. 15.11" required></div>
+                <div class="input-group"><label>Worst Texture</label><input type="number" name="worst_texture" step="0.001" placeholder="e.g. 19.26" required></div>
+                <div class="input-group"><label>Worst Perimeter</label><input type="number" name="worst_perimeter" step="0.001" placeholder="e.g. 99.70" required></div>
+                <div class="input-group"><label>Worst Area</label><input type="number" name="worst_area" step="0.001" placeholder="e.g. 711.2" required></div>
+                <div class="input-group"><label>Worst Smoothness</label><input type="number" name="worst_smoothness" step="0.0001" placeholder="e.g. 0.1440" required></div>
+                <div class="input-group"><label>Worst Compactness</label><input type="number" name="worst_compactness" step="0.0001" placeholder="e.g. 0.1773" required></div>
+                <div class="input-group"><label>Worst Concavity</label><input type="number" name="worst_concavity" step="0.0001" placeholder="e.g. 0.2390" required></div>
+                <div class="input-group"><label>Worst Concave Points</label><input type="number" name="worst_concave_points" step="0.0001" placeholder="e.g. 0.1288" required></div>
+                <div class="input-group"><label>Worst Symmetry</label><input type="number" name="worst_symmetry" step="0.0001" placeholder="e.g. 0.2977" required></div>
+                <div class="input-group"><label>Worst Fractal Dimension</label><input type="number" name="worst_fractal_dimension" step="0.0001" placeholder="e.g. 0.0761" required></div>
+            </div>
+
+            <button type="submit" class="submit-btn">
+                <span id="btnText">ANALYZE</span>
+                <div class="spinner" id="btnSpinner"></div>
+            </button>
+        </form>
+    </div>
+
+    <div id="resultArea" class="glass-card result-container">
+        <div id="predictionBadge" class="prediction-badge"></div>
+        <div id="predictedClass" class="predicted-class"></div>
+        <p id="confidenceText" class="confidence-text"></p>
+    </div>
+</div>
+
+<script>
+    // Sample benign values (from sklearn breast cancer dataset)
+    const sampleBenign = {
+        mean_radius: 13.54, mean_texture: 14.36, mean_perimeter: 87.46,
+        mean_area: 566.3, mean_smoothness: 0.09779, mean_compactness: 0.08129,
+        mean_concavity: 0.06664, mean_concave_points: 0.04781, mean_symmetry: 0.1885,
+        mean_fractal_dimension: 0.05766, radius_se: 0.2699, texture_se: 0.7886,
+        perimeter_se: 2.058, area_se: 23.56, smoothness_se: 0.008462,
+        compactness_se: 0.0146, concavity_se: 0.02387, concave_points_se: 0.01315,
+        symmetry_se: 0.0198, fractal_dimension_se: 0.0023, worst_radius: 15.11,
+        worst_texture: 19.26, worst_perimeter: 99.7, worst_area: 711.2,
+        worst_smoothness: 0.144, worst_compactness: 0.1773, worst_concavity: 0.239,
+        worst_concave_points: 0.1288, worst_symmetry: 0.2977, worst_fractal_dimension: 0.07259
+    };
+
+    $('#fillSample').click(function() {
+        Object.entries(sampleBenign).forEach(([name, val]) => {
+            $(`input[name="${name}"]`).val(val);
+        });
+    });
+
+    $(document).ready(function() {
+        $('#predictionForm').on('submit', function(e) {
+            e.preventDefault();
+            $('#btnText').hide();
+            $('#btnSpinner').show();
+            $('.submit-btn').css('opacity', '0.7');
+
+            var formData = {};
+            $(this).serializeArray().forEach(item => { formData[item.name] = item.value; });
+
+            $.ajax({
+                type: 'POST',
+                url: '/predict',
+                data: formData,
+                dataType: 'json'
+            }).done(function(data) {
+                const isBenign = data.predicted_class === 'Benign';
+                $('#predictionBadge')
+                    .text(isBenign ? '✅ LOW RISK' : '⚠️ HIGH RISK')
+                    .attr('class', 'prediction-badge ' + (isBenign ? 'badge-benign' : 'badge-malignant'));
+                $('#predictedClass')
+                    .text(data.predicted_class.toUpperCase())
+                    .css('color', isBenign ? '#00ff96' : '#ff4444');
+                $('#confidenceText').text(`Confidence: ${data.confidence}%`);
+                $('#resultArea').addClass('active');
+                $('#btnText').show();
+                $('#btnSpinner').hide();
+                $('.submit-btn').css('opacity', '1');
+            }).fail(function() {
+                alert('Error: Could not connect to the prediction API.');
+                $('#btnText').show();
+                $('#btnSpinner').hide();
+                $('.submit-btn').css('opacity', '1');
+            });
+        });
+    });
+</script>
+</body>
+</html>
